@@ -12,7 +12,6 @@ import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api/candidates")
-@CrossOrigin(origins = "http://localhost:4200")
 public class CandidateController {
 
     private final CandidateRepository candidateRepository;

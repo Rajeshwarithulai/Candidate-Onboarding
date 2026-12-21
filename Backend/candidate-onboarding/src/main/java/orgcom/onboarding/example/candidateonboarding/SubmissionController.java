@@ -11,7 +11,6 @@ import org.springframework.http.MediaType;
 
 @RestController
 @RequestMapping("/api/submissions")
-@CrossOrigin(origins = "http://localhost:4200")
 public class SubmissionController {
     private final SubmissionRepository submissions;
     private final CandidateRepository candidates;

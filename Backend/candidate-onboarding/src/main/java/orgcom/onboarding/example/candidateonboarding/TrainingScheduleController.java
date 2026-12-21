@@ -12,7 +12,6 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/training-schedule")
-@CrossOrigin(origins = "http://localhost:4200")
 public class TrainingScheduleController {
     private final TrainingScheduleRepository repository;
     private final CandidateRepository candidates;
