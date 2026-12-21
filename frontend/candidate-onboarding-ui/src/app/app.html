@@ -1,0 +1,141 @@
+@if (isLoggedIn()) {
+<div class="dashboard">
+  <header>
+    <h2>Candidate Onboarding Portal</h2>
+    <button type="button" (click)="logout()">Logout</button>
+  </header>
+
+  @if (userRole() === 'admin') {
+    <h1>Admin Dashboard</h1>
+    <p>Welcome, Admin!</p>
+    <nav class="section-menu" aria-label="Admin sections">
+      <button type="button" [class.active]="activeSection() === 'candidates'" (click)="activeSection.set('candidates')">Candidates</button>
+      <button type="button" [class.active]="activeSection() === 'schedule'" (click)="activeSection.set('schedule')">Schedule & materials</button>
+      <button type="button" [class.active]="activeSection() === 'batch'" (click)="activeSection.set('batch')">Batch scheduling</button>
+      <button type="button" [class.active]="activeSection() === 'submissions'" (click)="activeSection.set('submissions')">Submissions</button>
+      <button type="button" [class.active]="activeSection() === 'progress'" (click)="activeSection.set('progress')">Progress</button>
+    </nav>
+
+    @if (activeSection() === 'candidates') {
+      <div class="dashboard-card">
+        <h3>Candidate Management</h3>
+        <button type="button" (click)="openCandidateForm()">Create Candidate</button>
+      </div>
+      @if (showCandidateForm()) {
+        <div class="dashboard-card candidate-form-card">
+          <h2>Create Candidate</h2>
+          <label>Full Name</label><input #candidateName type="text" placeholder="Enter candidate name">
+          <label>Email</label><input #candidateEmail type="email" placeholder="Enter candidate email">
+          <label>Contact Number</label><input #candidateContact type="text" placeholder="Enter contact number">
+          <button type="button" (click)="createCandidate(candidateName.value,candidateEmail.value,candidateContact.value)">Save Candidate</button>
+          <button class="secondary-button" type="button" (click)="showCandidateForm.set(false)">Cancel</button>
+        </div>
+      }
+      <div class="dashboard-card">
+        <h3>Candidate List</h3>
+        @if (candidates().length > 0) {
+          <table class="candidate-table"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Contact</th><th>Username</th><th>Credentials</th></tr></thead>
+            <tbody>@for (candidate of candidates(); track candidate.id) {
+              <tr><td>{{candidate.id}}</td><td>{{candidate.fullName}}</td><td>{{candidate.email}}</td><td>{{candidate.contactNumber}}</td><td><div class="credential-edit"><input #candidateUsername [value]="candidate.username || ''" aria-label="Candidate username"><button type="button" (click)="updateCandidateUsername(candidate.id,candidateUsername.value)">Update</button></div></td><td><button type="button" (click)="resetCandidatePassword(candidate.id)">Reset password</button></td></tr>
+            }</tbody>
+          </table>
+        } @else { <p>No candidates found.</p> }
+      </div>
+    }
+
+    @if (activeSection() === 'schedule') {
+      <div class="dashboard-card">
+        <h3>Schedule and learning material</h3>
+        <label>Candidate<select #candidateSelect (change)="selectScheduleCandidate(candidateSelect.value)"><option value="">Select candidate</option>@for (candidate of candidates(); track candidate.id) { <option [value]="candidate.id">{{candidate.fullName}}</option> }</select></label>
+        @if (!selectedCandidateId()) { <p>Select a candidate to configure their five-day plan.</p> }
+        @for (day of trainingSchedule(); track day.id) {
+          <h4>Day {{day.dayNumber}}: {{day.title}}</h4>
+          <input #scheduleDate type="date" [value]="day.assignedDate || ''">
+          <input #scheduleDescription [value]="day.description" placeholder="Training description">
+          <textarea #scheduleActivities [value]="day.activities || ''" placeholder="Topics and activities"></textarea>
+          <textarea #scheduleTask [value]="day.task || ''" placeholder="Task or assessment"></textarea>
+          <button type="button" (click)="saveDay(day,scheduleDate.value,scheduleDescription.value,scheduleActivities.value,scheduleTask.value)">Save Day {{day.dayNumber}}</button>
+        }
+        <h4>Combined Day 2 and Day 3 PDF</h4>
+        <input #combinedPdf type="file" accept="application/pdf">
+        <div class="page-range-grid"><input #d2start type="number" min="1" placeholder="Day 2 start page"><input #d2end type="number" min="1" placeholder="Day 2 end page"><input #d3start type="number" min="1" placeholder="Day 3 start page"><input #d3end type="number" min="1" placeholder="Day 3 end page"></div>
+        <button type="button" (click)="uploadMaterial(combinedPdf.files?.[0] || null,d2start.value,d2end.value,d3start.value,d3end.value)">Upload and assign PDF</button>
+      </div>
+    }
+
+    @if (activeSection() === 'batch') {
+      <div class="dashboard-card">
+        <h3>Batch scheduling</h3><p>Select multiple candidates, then assign shared training dates.</p>
+        <select #batchCandidateSelect multiple size="5">@for (candidate of candidates(); track candidate.id) { <option [value]="candidate.id">{{candidate.fullName}} · {{candidate.email}}</option> }</select>
+        <div class="batch-dates"><label>Day 1<input #batchDay1 type="date"></label><label>Day 2<input #batchDay2 type="date"></label><label>Day 3<input #batchDay3 type="date"></label><label>Day 4<input #batchDay4 type="date"></label><label>Day 5<input #batchDay5 type="date"></label></div>
+        <button type="button" (click)="saveBatch(batchCandidateSelect,[batchDay1.value,batchDay2.value,batchDay3.value,batchDay4.value,batchDay5.value])">Assign dates to selected candidates</button>
+      </div>
+    }
+
+    @if (activeSection() === 'submissions') {
+      <div class="dashboard-card"><h2>Candidate submissions and evaluations</h2>
+        @for (submission of submissions(); track submission.id) {
+          <article><h3>Day {{submission.dayNumber}} · {{submission.evaluationStatus}}</h3><p>{{submission.content}}</p>
+            @if (submission.attachmentName) { <button type="button" (click)="candidateService.openSubmissionFile(submission.id!)">Download {{submission.attachmentName}}</button> }
+            <textarea #feedback placeholder="Feedback"></textarea><input #marks type="number" min="0" placeholder="Marks">
+            <button type="button" (click)="review(submission.id,feedback.value,marks.value)">Save evaluation</button>
+          </article>
+        } @empty { <p>No candidate submissions yet.</p> }
+      </div>
+    }
+
+    @if (activeSection() === 'progress') {
+      <div class="dashboard-card"><h2>Candidate progress</h2>
+        @for (row of progress(); track row.candidateId) {
+          <h3>{{row.candidate}} · {{row.email}}</h3>
+          <div class="table-scroll"><table><thead><tr><th>Day</th><th>Plan</th><th>Date</th><th>Status</th><th>Submissions</th></tr></thead><tbody>
+            @for (day of row.days; track day.dayNumber) { <tr><td>{{day.dayNumber}}</td><td>{{day.title}}</td><td>{{day.date || 'Not assigned'}}</td><td>{{day.completion}}</td><td>{{day.submissionCount}}</td></tr> }
+          </tbody></table></div>
+        } @empty { <p>No candidates to track yet.</p> }
+      </div>
+    }
+  } @else {
+    <h1>Candidate Dashboard</h1><p>Welcome to your five-day training program!</p>
+    <nav class="section-menu" aria-label="Candidate sections">
+      <button type="button" [class.active]="activeSection() === 'schedule'" (click)="activeSection.set('schedule')">My schedule</button>
+      <button type="button" [class.active]="activeSection() === 'submissions'" (click)="activeSection.set('submissions')">My submissions</button>
+      <button type="button" [class.active]="activeSection() === 'profile'" (click)="activeSection.set('profile')">My profile</button>
+    </nav>
+    @if (activeSection() === 'profile' && profile(); as person) {
+      <div class="dashboard-card"><h2>My Profile</h2><p>{{person.fullName}} · {{person.email}} · {{person.contactNumber}}</p></div>
+    }
+    @if (activeSection() === 'schedule') {
+      <div class="dashboard-card"><h2>Five-Day Training Schedule</h2>
+        @for (item of trainingSchedule(); track item.dayNumber) {
+          <div class="training-item"><h3>Day {{item.dayNumber}} · {{item.title}}</h3><p>{{item.description}}</p><p><strong>Task status:</strong> <span class="status-chip" [class.complete]="item.status === 'Completed'">{{item.status === 'Completed' ? 'Completed' : 'Pending'}}</span></p>
+            @if (item.assignedDate) { <p><strong>Assigned date:</strong> {{item.assignedDate}}</p> }
+            @if (item.activities) { <p><strong>Topics & activities:</strong> {{item.activities}}</p> }
+            @if (item.task) { <p><strong>Task:</strong> {{item.task}}</p> }
+            @if (item.pdfStartPage) { <p>PDF pages {{item.pdfStartPage}}–{{item.pdfEndPage}}</p><button type="button" (click)="candidateService.openDayPdf(item.dayNumber)">View PDF</button> }
+            <textarea #work placeholder="Assignment answers, source code notes, or repository link"></textarea><input #workFile type="file">
+            <button type="button" (click)="submitWork(item.dayNumber,work.value,workFile.files?.[0])">Submit work or file</button>
+            @if (item.status !== 'Completed') { <button class="secondary-button" type="button" (click)="completeDay(item.dayNumber)">Mark task complete</button> }
+          </div>
+        }
+      </div>
+    }
+    @if (activeSection() === 'submissions') {
+      <div class="dashboard-card"><h2>My submissions and feedback</h2>
+        @for (submission of submissions(); track submission.id) {
+          <article><h3>Day {{submission.dayNumber}} · {{submission.evaluationStatus}}</h3><p>{{submission.content}}</p>
+            @if (submission.attachmentName) { <button type="button" (click)="candidateService.openSubmissionFile(submission.id!)">Download {{submission.attachmentName}}</button> }
+            @if (submission.feedback) { <p>Feedback: {{submission.feedback}} · Marks: {{submission.marks}}</p> }
+          </article>
+        } @empty { <p>No submissions yet.</p> }
+      </div>
+    }
+  }
+</div>
+} @else {
+<div class="login-page"><div class="login-card">
+  <h1>Candidate Onboarding</h1><p>Five-Day Training Portal</p>
+  <label for="username">Username</label><input #username id="username" type="text" placeholder="Enter username">
+  <label for="password">Password</label><input #password id="password" type="password" placeholder="Enter password">
+  <button type="button" (click)="login(username.value,password.value)">Login</button>
+</div></div>
+}
