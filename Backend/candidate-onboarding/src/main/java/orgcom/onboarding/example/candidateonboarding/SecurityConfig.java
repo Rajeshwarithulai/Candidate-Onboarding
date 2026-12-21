@@ -12,12 +12,13 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 public class SecurityConfig {
 
-    @Value("${app.cors.allowed-origins:https://candidate-onboarding-fuhv.onrender.com,http://localhost:4200}")
+    @Value("${app.cors.allowed-origin:https://candidate-onboarding-fuhv.onrender.com}")
     private String frontendOrigins;
 
     @Bean
@@ -39,8 +40,9 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(Arrays.stream(frontendOrigins.split(","))
-                .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
+        configuration.setAllowedOrigins(Stream.concat(Arrays.stream(frontendOrigins.split(",")),
+                        Stream.of("http://localhost:4200"))
+                .map(String::trim).filter(origin -> !origin.isEmpty()).distinct().toList());
         configuration.setAllowCredentials(true);
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
